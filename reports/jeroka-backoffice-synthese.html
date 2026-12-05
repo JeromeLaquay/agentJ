@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Jeroka Backoffice — synthèse d’architecture</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17233b;
+      --muted: #59677f;
+      --paper: #f5f7fb;
+      --surface: #fff;
+      --line: #dce3ee;
+      --blue: #3156a6;
+      --blue-soft: #edf2ff;
+      --teal: #087c78;
+      --teal-soft: #e7f7f4;
+      --amber: #805500;
+      --amber-soft: #fff5dc;
+      --shadow: 0 16px 42px rgba(30, 48, 82, .08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; }
+    a { color: #234b9a; text-underline-offset: .2em; }
+    a:hover { color: #153477; }
+    a:focus-visible { outline: 3px solid #e29b1f; outline-offset: 3px; border-radius: 3px; }
+    .skip-link {
+      position: absolute; left: 1rem; top: -5rem; z-index: 5;
+      padding: .7rem 1rem; background: var(--surface); color: var(--ink);
+    }
+    .skip-link:focus { top: 1rem; }
+    .shell { width: min(1120px, calc(100% - 2rem)); margin: 0 auto; }
+    .hero {
+      padding: clamp(2.5rem, 7vw, 5.5rem) 0 2.5rem;
+      background: radial-gradient(ellipse at 82% 0%, #dce8ff 0, transparent 38%),
+                  linear-gradient(145deg, #f8faff, #edf3fa);
+      border-bottom: 1px solid var(--line);
+    }
+    .eyebrow {
+      display: inline-flex; gap: .5rem; align-items: center;
+      color: var(--blue); font-size: .78rem; font-weight: 800;
+      text-transform: uppercase; letter-spacing: .12em;
+    }
+    .eyebrow::before { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: var(--teal); }
+    h1 { max-width: 850px; margin: .8rem 0 1rem; font-size: clamp(2.2rem, 6vw, 4.5rem); line-height: 1.06; letter-spacing: -.045em; }
+    .lede { max-width: 760px; margin: 0; color: var(--muted); font-size: clamp(1.05rem, 2vw, 1.25rem); }
+    .source-note {
+      margin-top: 1.7rem; max-width: 900px; padding: 1rem 1.1rem;
+      border: 1px solid #bdd0f5; border-left: 5px solid var(--blue);
+      border-radius: .75rem; background: rgba(255,255,255,.82); color: #263d6d;
+    }
+    .source-note strong { display: block; margin-bottom: .2rem; }
+    main { padding: 2rem 0 4rem; }
+    .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 2rem; align-items: start; }
+    nav {
+      position: sticky; top: 1rem; padding: 1.15rem; background: var(--surface);
+      border: 1px solid var(--line); border-radius: 1rem; box-shadow: var(--shadow);
+    }
+    nav h2 { margin: 0 0 .6rem; font-size: .9rem; }
+    nav ul { list-style: none; margin: 0; padding: 0; }
+    nav li + li { margin-top: .18rem; }
+    nav a { display: block; padding: .38rem .5rem; border-radius: .45rem; color: var(--muted); font-size: .9rem; text-decoration: none; }
+    nav a:hover { background: var(--blue-soft); color: var(--blue); }
+    section { scroll-margin-top: 1rem; margin-bottom: 1.4rem; }
+    .panel { padding: clamp(1.2rem, 3vw, 2rem); background: var(--surface); border: 1px solid var(--line); border-radius: 1.1rem; box-shadow: var(--shadow); }
+    h2 { margin: 0 0 1rem; font-size: clamp(1.45rem, 3vw, 2rem); line-height: 1.2; letter-spacing: -.025em; }
+    h3 { margin: 1.5rem 0 .5rem; font-size: 1.08rem; line-height: 1.35; }
+    p { margin: .5rem 0 1rem; }
+    .muted { color: var(--muted); }
+    .summary-grid, .topic-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+    .summary-card, .topic-card {
+      padding: 1rem; border: 1px solid var(--line); border-radius: .85rem; background: #fcfdff;
+    }
+    .summary-card span, .topic-card span { display: block; }
+    .summary-card .label, .topic-card .label { color: var(--muted); font-size: .78rem; font-weight: 750; text-transform: uppercase; letter-spacing: .07em; }
+    .summary-card strong, .topic-card strong { display: block; margin: .25rem 0; font-size: 1.08rem; }
+    .badge {
+      display: inline-flex; align-items: center; width: fit-content; margin-top: .45rem;
+      padding: .2rem .55rem; border-radius: 999px; background: var(--blue-soft);
+      color: #294986; font-size: .78rem; font-weight: 750;
+    }
+    .badge.limit { background: var(--amber-soft); color: #704900; }
+    .arch-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; margin: 1.2rem 0; }
+    .arch-node { padding: 1rem 1.1rem; border-radius: .85rem; border: 1px solid #bfd0f1; background: var(--blue-soft); }
+    .arch-node:nth-child(even) { border-color: #b6e0d9; background: var(--teal-soft); }
+    .arch-node strong { display: block; font-size: 1.05rem; }
+    .arch-node p { margin: .35rem 0 0; color: var(--muted); font-size: .92rem; }
+    .diagram-caveat { padding: .8rem 1rem; background: var(--amber-soft); border-radius: .7rem; color: #624608; font-size: .92rem; }
+    .table-wrap { overflow-x: auto; margin: 1rem 0; border: 1px solid var(--line); border-radius: .75rem; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    caption { padding: .8rem 1rem; text-align: left; color: var(--muted); font-size: .9rem; }
+    th, td { padding: .75rem .9rem; vertical-align: top; border-top: 1px solid var(--line); }
+    th { background: #f6f8fc; font-size: .88rem; }
+    td { min-width: 130px; }
+    .limit-list { padding-left: 1.2rem; }
+    .limit-list li + li { margin-top: .55rem; }
+    .note-box { padding: 1rem; border-radius: .75rem; background: #f0f3f8; color: #3d4b62; }
+    footer { padding: 1.5rem 0 2.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+    @media (max-width: 800px) {
+      .layout { grid-template-columns: 1fr; gap: 1rem; }
+      nav { position: static; }
+      nav ul { display: flex; flex-wrap: wrap; gap: .25rem; }
+      nav li + li { margin-top: 0; }
+    }
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 1.2rem, 1120px); }
+      .summary-grid, .topic-grid, .arch-grid { grid-template-columns: 1fr; }
+      .panel { padding: 1rem; }
+      th, td { padding: .65rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+    @media print {
+      :root { background: #fff; }
+      .hero { background: #fff; }
+      .layout { display: block; }
+      nav { position: static; margin-bottom: 1rem; box-shadow: none; }
+      .panel { box-shadow: none; break-inside: avoid; }
+      a { color: inherit; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="hero">
+    <div class="shell">
+      <span class="eyebrow">Exemple de rapport AgentForge</span>
+      <h1>Jeroka Backoffice</h1>
+      <p class="lede">Une synthèse visuelle des éléments mentionnés dans le résumé fourni, avec une séparation explicite entre les sujets cités et ce qui reste à vérifier.</p>
+      <div class="source-note" role="note" aria-label="Provenance et statut de vérification">
+        <strong>Provenance : synthèse fournie par l’utilisateur, non vérifiée indépendamment.</strong>
+        Ce document ne résulte pas d’un scan du dépôt <code>JeromeLaquay/Jeroka-backoffice</code>. Les technologies et thèmes ci-dessous sont uniquement ceux présents dans la synthèse communiquée. Aucun composant, lien technique, résultat de test ou fait de déploiement n’a été confirmé dans le code.
+      </div>
+    </div>
+  </header>
+
+  <main id="contenu" class="shell">
+    <div class="layout">
+      <nav aria-label="Navigation du rapport">
+        <h2>Dans ce rapport</h2>
+        <ul>
+          <li><a href="#resume">Résumé visuel</a></li>
+          <li><a href="#architecture">Architecture citée</a></li>
+          <li><a href="#sujets">Sujets couverts</a></li>
+          <li><a href="#limites">Limites et non-vérifiés</a></li>
+          <li><a href="#suite">Pour approfondir</a></li>
+        </ul>
+      </nav>
+
+      <div>
+        <section id="resume" class="panel" aria-labelledby="titre-resume">
+          <h2 id="titre-resume">Résumé visuel</h2>
+          <p>La synthèse décrit un backoffice s’appuyant sur une interface Vue, des microservices Spring, PostgreSQL et Kafka. Elle évoque également les composants du système, le démarrage, les tests/CI et des limites, sans que les détails correspondants soient disponibles dans les informations transmises ici.</p>
+          <div class="summary-grid">
+            <article class="summary-card">
+              <span class="label">Interface mentionnée</span>
+              <strong>Vue</strong>
+              <span class="muted">Détails front non fournis dans la synthèse consultée.</span>
+              <span class="badge">Cité, non vérifié</span>
+            </article>
+            <article class="summary-card">
+              <span class="label">Services mentionnés</span>
+              <strong>Microservices Spring</strong>
+              <span class="muted">Noms, responsabilités et échanges non détaillés.</span>
+              <span class="badge">Cité, non vérifié</span>
+            </article>
+            <article class="summary-card">
+              <span class="label">Données mentionnées</span>
+              <strong>PostgreSQL</strong>
+              <span class="muted">Schéma, migrations et ownership non disponibles.</span>
+              <span class="badge">Cité, non vérifié</span>
+            </article>
+            <article class="summary-card">
+              <span class="label">Messagerie mentionnée</span>
+              <strong>Kafka</strong>
+              <span class="muted">Topics, producteurs, consommateurs et flux non précisés.</span>
+              <span class="badge">Cité, non vérifié</span>
+            </article>
+          </div>
+        </section>
+
+        <section id="architecture" class="panel" aria-labelledby="titre-architecture">
+          <h2 id="titre-architecture">Architecture : éléments cités</h2>
+          <p>Le schéma ci-dessous regroupe les technologies nommées dans la synthèse par rôle général. Il ne représente pas des connexions confirmées entre composants.</p>
+          <div class="arch-grid" aria-label="Technologies mentionnées, sans flux confirmés">
+            <div class="arch-node">
+              <strong>Interface</strong>
+              <p>Vue — technologie mentionnée pour le front.</p>
+            </div>
+            <div class="arch-node">
+              <strong>Services</strong>
+              <p>Spring — microservices mentionnés, détail des services absent.</p>
+            </div>
+            <div class="arch-node">
+              <strong>Base de données</strong>
+              <p>PostgreSQL — cité, sans schéma ni flux de persistance documenté ici.</p>
+            </div>
+            <div class="arch-node">
+              <strong>Messagerie</strong>
+              <p>Kafka — cité, sans description des topics ou échanges.</p>
+            </div>
+          </div>
+          <p class="diagram-caveat"><strong>À retenir :</strong> les relations entre ces blocs ne sont pas dessinées, car la synthèse disponible ne précise pas les appels, événements ou dépendances qui les relient.</p>
+        </section>
+
+        <section id="sujets" class="panel" aria-labelledby="titre-sujets">
+          <h2 id="titre-sujets">Sujets évoqués dans la synthèse</h2>
+          <p>Les thèmes ci-dessous sont signalés dans le texte source, mais leurs détails ne sont pas reproduits dans les éléments disponibles pour cet exemple.</p>
+          <div class="table-wrap">
+            <table>
+              <caption>État des informations à partir de la synthèse seule</caption>
+              <thead>
+                <tr><th scope="col">Thème</th><th scope="col">Information disponible</th><th scope="col">À ne pas conclure</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Composants</th><td>La synthèse mentionne des composants.</td><td>Leurs noms, nombre, responsabilités et dépendances ne sont pas établis ici.</td></tr>
+                <tr><th scope="row">Démarrage</th><td>Le sujet du démarrage est couvert dans le texte source.</td><td>Aucune commande, prérequis, port ou résultat de lancement n’est fourni dans les informations disponibles.</td></tr>
+                <tr><th scope="row">Tests et CI</th><td>Tests/CI figurent parmi les sujets abordés.</td><td>On ne peut pas en déduire qu’ils existent, passent, ni un taux de couverture.</td></tr>
+                <tr><th scope="row">Limites et points non vérifiés</th><td>La synthèse comporte une section sur les limites et vérifications manquantes.</td><td>Le contenu précis de cette section n’est pas reproduit ici.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="limites" class="panel" aria-labelledby="titre-limites">
+          <h2 id="titre-limites">Limites et éléments non vérifiés</h2>
+          <p>Ce rapport est volontairement borné par la source. Il ne transforme pas les thèmes mentionnés en observations techniques.</p>
+          <ul class="limit-list">
+            <li>Le dépôt cible n’a pas été consulté ni scanné pour produire cet exemple.</li>
+            <li>Les seules précisions disponibles sont les mentions de Vue, de microservices Spring, de PostgreSQL, de Kafka, et les thèmes composants, démarrage, tests/CI, limites/non-vérifiés.</li>
+            <li>Les versions, modules, services, endpoints, tables, topics, configurations, commandes et résultats ne sont pas établis par ces mentions.</li>
+            <li>Aucun état de sécurité, de qualité, de couverture de tests ou de disponibilité en production n’est évalué.</li>
+            <li>Le schéma est une mise en page de notions nommées, pas une cartographie de flux vérifiée.</li>
+          </ul>
+          <div class="note-box"><strong>Interprétation correcte :</strong> « cité dans la synthèse » signifie seulement que le résumé fourni mentionne ce sujet. Cela ne signifie ni confirmation par le code, ni validation en exécution.</div>
+        </section>
+
+        <section id="suite" class="panel" aria-labelledby="titre-suite">
+          <h2 id="titre-suite">Pour approfondir avec des preuves</h2>
+          <p>Une analyse du dépôt autorisé pourrait compléter ce rapport en reliant chaque constat à un fichier ou à une configuration effectivement inspectée. Les vérifications possibles dépendraient des chemins explicitement sélectionnés par l’utilisateur.</p>
+          <div class="topic-grid">
+            <article class="topic-card"><span class="label">Architecture et flux</span><strong>À documenter si les sources le montrent</strong><span class="muted">Composants, dépendances, appels et événements explicitement traçables.</span></article>
+            <article class="topic-card"><span class="label">Exécution et qualité</span><strong>À confirmer par les fichiers pertinents</strong><span class="muted">Démarrage, tests et CI à distinguer de leurs résultats observés.</span></article>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <div class="shell">Rapport d’exemple AgentForge · Source : synthèse utilisateur · Statut : non vérifié indépendamment · Aucun indicateur quantitatif déduit.</div>
+  </footer>
+</body>
+</html>
