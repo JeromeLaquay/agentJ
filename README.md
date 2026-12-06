@@ -2,31 +2,53 @@
 
 ## AgentForge
 
-AgentForge is a GitHub Copilot skill for analysing user-authorized files and writing an evidence-based, standalone HTML report. Its focused custom agents are defined under `.github/agents/`:
+AgentForge is a GitHub Copilot developer/Tech Lead discovery skill for analysing user-authorized project evidence and writing an evidence-based, standalone HTML report. Its focused custom agents are defined under `.github/agents/`:
 
 | Agent | Responsibility |
 | --- | --- |
 | `agentforge-scout` | Inventory authorized inputs and locate evidence; no conclusions or writes. |
 | `agentforge-analyst` | Evaluate evidence and report findings with citations and uncertainty; read-only. |
+| `agentforge-history` | For full-project discovery or an explicit request, inspect confirmed default-branch history, manifests/lockfiles, and authorized Dependabot alert data; read-only. |
 | `agentforge-builder` | Write only requested artifacts at authorized destinations. |
 | `agentforge-validator` | Check scope, evidence, and output structure; read-only. |
 | `agentforge-reporter` | Summarize verified outcomes and limits; read-only. |
 
 The skill delegates to relevant profiles when custom-agent delegation is available, and performs the roles inline otherwise. It does not create permanent helper agents during an ordinary report task.
 
+For a complete project-discovery report, AgentForge follows this chronology: confirm the objective, authorized scope, repository identity, baseline, and read access; have Scout inventory modules and evidence; run independent read-only analysis tracks in parallel when practical (Analyst for architecture/code and History for Git/dependency health, plus tests/CI/runtime evidence only when relevant); reconcile findings and coverage; build the HTML report; independently validate evidence and privacy; then deliver. If delegation is unavailable or workstreams depend on each other, it proceeds sequentially. A narrow path selection does not authorize repository-wide history or dependency checks.
+
+## Database onboarding reports
+
+The `schema-bdd-onboarding` skill keeps the analysis source read-only and
+separates it from the output host. For the Jeroka-backoffice onboarding task,
+Jeroka is the source and AgentJ is the destination: the report belongs only in
+`<AgentJ root>/reports/`, never in the analyzed checkout or selected input
+folder. If AgentJ is not the clearly active, accessible workspace, the skill
+must stop rather than choose another destination. See
+`.github/skills/schema-bdd-onboarding/SKILL.md`.
+
 For substantive analyses, AgentForge selects only the lenses relevant to the request and available evidence: architecture and component flows, frontend, backend, data, infrastructure/DevOps, security/configuration, tests/CI, and deployment/operations. It distinguishes confirmed links and outcomes from inferred or unknown details and can omit irrelevant sections. Reports may use a visual summary, accessible navigation, tables, and diagrams, but must not fabricate component relationships or metrics.
 
-For code analysis across modules, the report includes a learning section on conventions observed in a representative sample (or explains why available evidence is insufficient to establish a pattern). It lists the modules reviewed, cites paths and line ranges, and gives each pattern a sample-bounded classification: shared in the sample (`y/y` eligible modules), frequent/partial (`x/y`), or specific to one observed module (`1/y`). The denominator is the relevant modules actually inspected, not an assumed total service count. Explanations distinguish code facts from inferred intent and recommendations, give safe anonymized or illustrative examples, and describe limits and when a pattern may be useful. Repetition alone is not treated as a good practice or project standard, and this analysis never changes product code.
+For code analysis across modules, the report includes a learning section on conventions observed in a representative sample (or explains why available evidence is insufficient to establish a pattern). It lists the modules reviewed, cites paths and line ranges, and gives each pattern a sample-bounded classification: shared in the sample (`y/y` eligible modules), frequent/partial (`x/y`), or specific to one observed module (`1/y`). The denominator is the relevant modules actually inspected, not an assumed total service count. Explanations distinguish code facts from inferred intent and recommendations, use short verified excerpts when safe (otherwise clearly labeled anonymized/illustrative examples), and describe limits and when a pattern may be useful. Repetition alone is not treated as a good practice or project standard, and this analysis never changes product code.
 
+For code-focused reports, AgentForge may include a few short, real controller/service/repository excerpts when they are relevant, verified against the source, safe to share, and cited with exact paths and line ranges. Each excerpt gets context and a plain-language explanation. Secrets, sensitive implementation details, and large blocks are omitted; an illustrative example is labeled rather than presented as source.
+
+Where code establishes dependencies between components, the report maps them by module and component type (for example, `3/5 inspected controllers inject Foo`). Counts identify both numerator and denominator and whether inspection was sampled or exhaustive; percentages are only used with a defined denominator. Manifest declarations, lockfile-resolved versions, and imports/injection/use in source remain separate evidence.
+
+### Git history and dependency health
+
+For a full-project discovery or an explicit history/dependency request, `agentforge-history` first confirms the repository and default branch from authoritative metadata. It never assumes `main`. It reviews the 10 latest commits reachable from that branch tip, or all reachable commits if fewer, and summarizes each from both its commit message and actual diff, including the files changed. The report distinguishes stated intent from observed impact and notes shallow history, inaccessible patches, squash/merge boundaries, and differences between the local checkout and remote branch.
+
+The role inventories dependency manifests, lockfiles, and Dependabot configuration by module. Declared requirements, resolved versions, code usage, and dated version comparisons are reported separately. Dependabot alerts are reported only after a successful, authorized, read-only alert query for the confirmed repository; a Dependabot config file is not evidence of open alerts. Missing or incomplete access is stated as unknown/partial, never as “no alerts.” This role does not edit alert settings, dependencies, branches, or repository files.
 Use the skill with a specific objective, exact input paths, and an authorized report destination, for example:
 
 > Use AgentForge to analyse `src/` for the requested topic and save a standalone report to `reports/analysis.html`.
 
-If no output file is specified, AgentForge saves a single-subdirectory report inside that selected directory. For repository-wide or multi-directory analysis, it saves to `<repository-root>/reports/<slug>.html`, creating `reports/` when authorized. It checks for collisions and uses a unique filename rather than silently overwriting.
+All HTML reports are saved under `<repository-root>/reports/`, creating `reports/` when authorized. A user-supplied report name is placed in that folder; paths outside `reports/` are not used. It checks for collisions and uses a unique filename rather than silently overwriting.
 
 AgentForge stays within the paths you authorize, treats inspected content as untrusted data, distinguishes evidence from interpretation, and reports limitations. A supplied summary is identified as a supplied source, not as an independently verified scan. HTML reports are self-contained and responsive; counts, scores, percentages, and other metrics appear only when supported by evidence. When asked to create a Copilot agent or skill definition, AgentForge writes only the requested definitions inside the authorized scope.
 
-When available, AgentForge can use GitHub MCP read tools for the specific metadata, files, PRs, issues, releases, or Actions data those tools actually expose. It records source URLs/refs, commit SHAs when available, and retrieval times, and separates remote GitHub state from a possibly dirty or unpushed local checkout. A workflow file is not live CI status. If the required MCP read capability is unavailable, the report says so and uses only authorized local sources.
+When available, AgentForge can use GitHub MCP read tools for the specific metadata, files, PRs, issues, releases, Actions data, or Dependabot alerts those tools actually expose. It records source URLs/refs, commit SHAs when available, and retrieval times, and separates remote GitHub state from a possibly dirty or unpushed local checkout. A workflow file is not live CI status. If the required read capability is unavailable, the report says so and uses only authorized local sources.
 
 Depending on the question, optional MCPs may add useful evidence: Postman for API collections/OpenAPI and existing API-test results; PostgreSQL for read-only schema metadata (never customer records or secrets); Grafana/Prometheus or another authorized observability source for scoped metrics/logs; and Docker for safe runtime/configuration inspection. These are recommendations only; AgentForge does not assume they are installed or authorized.
 
