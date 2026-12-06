@@ -17,6 +17,16 @@ The skill delegates to relevant profiles when custom-agent delegation is availab
 
 For a complete project-discovery report, AgentForge follows this chronology: confirm the objective, authorized scope, repository identity, baseline, and read access; have Scout inventory modules and evidence; run independent read-only analysis tracks in parallel when practical (Analyst for architecture/code and History for Git/dependency health, plus tests/CI/runtime evidence only when relevant); reconcile findings and coverage; build the HTML report; independently validate evidence and privacy; then deliver. If delegation is unavailable or workstreams depend on each other, it proceeds sequentially. A narrow path selection does not authorize repository-wide history or dependency checks.
 
+## Database onboarding reports
+
+The `schema-bdd-onboarding` skill keeps the analysis source read-only and
+separates it from the output host. For the Jeroka-backoffice onboarding task,
+Jeroka is the source and AgentJ is the destination: the report belongs only in
+`<AgentJ root>/reports/`, never in the analyzed checkout or selected input
+folder. If AgentJ is not the clearly active, accessible workspace, the skill
+must stop rather than choose another destination. See
+`.github/skills/schema-bdd-onboarding/SKILL.md`.
+
 For substantive analyses, AgentForge selects only the lenses relevant to the request and available evidence: architecture and component flows, frontend, backend, data, infrastructure/DevOps, security/configuration, tests/CI, and deployment/operations. It distinguishes confirmed links and outcomes from inferred or unknown details and can omit irrelevant sections. Reports may use a visual summary, accessible navigation, tables, and diagrams, but must not fabricate component relationships or metrics.
 
 For code analysis across modules, the report includes a learning section on conventions observed in a representative sample (or explains why available evidence is insufficient to establish a pattern). It lists the modules reviewed, cites paths and line ranges, and gives each pattern a sample-bounded classification: shared in the sample (`y/y` eligible modules), frequent/partial (`x/y`), or specific to one observed module (`1/y`). The denominator is the relevant modules actually inspected, not an assumed total service count. Explanations distinguish code facts from inferred intent and recommendations, use short verified excerpts when safe (otherwise clearly labeled anonymized/illustrative examples), and describe limits and when a pattern may be useful. Repetition alone is not treated as a good practice or project standard, and this analysis never changes product code.
